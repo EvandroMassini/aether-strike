@@ -12,6 +12,7 @@ export interface Settings {
   volume: number;
   invertY: boolean;
   aimAssist: boolean;
+  voice: 'pt' | 'en' | 'off';
 }
 
 const KEY = 'aether-strike-settings-v1';
@@ -26,6 +27,7 @@ export const defaultSettings: Settings = {
   volume: 0.8,
   invertY: false,
   aimAssist: true,
+  voice: 'pt',
 };
 
 export function loadSettings(): Settings {

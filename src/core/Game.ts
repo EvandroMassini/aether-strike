@@ -9,7 +9,8 @@ import { buildCockpit } from '../entities/ShipModel';
 import type { Ship } from '../entities/Ship';
 import { DIFFICULTY, type DifficultyProfile } from '../ai/Difficulty';
 import { AudioEngine } from '../audio/AudioEngine';
-import { HUD } from '../ui/HUD';
+import { HUD, type HudData } from '../ui/HUD';
+import { CockpitPanel } from '../ui/CockpitPanel';
 import { Input } from './Input';
 import { qualityProfile, type Settings, type QualityProfile } from './Settings';
 import { clamp, damp, rand } from './math';
@@ -43,6 +44,7 @@ export class Game {
   state: GameState = 'loading';
   diff: DifficultyProfile;
   private cockpit: THREE.Group;
+  private panel = new CockpitPanel();
   private cockpitView = true;
   private lastT = performance.now();
   private time = 0;
@@ -67,6 +69,10 @@ export class Game {
   private lastPlayerPos = new THREE.Vector3();
   private listenerVel = new THREE.Vector3();
   private warnedLowHull = false;
+  private whoopTimer = 0;
+  private prevLocked = false;
+  private prevShield = 1;
+  private prevOverheat = false;
 
   constructor(private settings: Settings, private cb: GameCallbacks) {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
@@ -98,6 +104,7 @@ export class Game {
     this.cockpit = buildCockpit();
     this.cockpit.position.copy(this.player.model.cockpitEye);
     this.player.model.root.add(this.cockpit);
+    this.cockpit.add(this.panel.group);
     this.applySettings(settings);
     this.spawnPlayer();
 
@@ -133,6 +140,7 @@ export class Game {
     this.player.infiniteAmmo = s.infiniteAmmo;
     this.diff = DIFFICULTY[s.difficulty];
     this.audio.setVolume(s.volume);
+    this.audio.voiceLang = s.voice;
   }
 
   private allShips(): Ship[] {
@@ -192,7 +200,7 @@ export class Game {
       onKill: (victim, attacker) => this.onKill(victim, attacker),
       onMissileLaunch: (m) => {
         this.audio.missileLaunch(m.pos, m.owner === this.player);
-        if (m.target === this.player) this.audio.voice('Missile launch', 3);
+        if (m.target === this.player) this.audio.callout('missileLaunch', 3);
       },
       onMissileExplode: (p) => this.audio.explosion(p, 0.6),
       onFlare: (s) => {
@@ -225,7 +233,7 @@ export class Game {
       this.kills++;
       this.hud.killFeed(`${e.name} DESTRUÍDO  +${pts}`);
       this.hud.message('ALVO ABATIDO', `+${pts}`, 1.6);
-      if (Math.random() < 0.5) this.audio.voice(['Splash one', 'Target destroyed', 'Good kill'][Math.floor(Math.random() * 3)], 2);
+      this.audio.callout('kill', 2.5);
     }
     this.audio.updateEnemyEngine(e.id, e.position, e.velocity, this.listenerVel, 0, false);
   }
@@ -332,7 +340,7 @@ export class Game {
       this.enemies.push(e);
     }
     this.hud.message(`ONDA ${this.wave}`, `${n} hostis detectados`, 3.5, '#ff6a5a');
-    this.audio.voice(this.wave === 1 ? 'Bandits inbound' : 'New contacts', 1);
+    this.audio.callout(this.wave === 1 ? 'bandits' : 'newContacts', 1);
     this.audio.blip(660, 0.15, 0.1);
   }
 
@@ -346,7 +354,7 @@ export class Game {
       p.flares = Math.min(p.maxFlares, p.flares + 12);
     }
     this.hud.message(`ONDA ${this.wave} CONCLUÍDA`, 'Reparos e reabastecimento recebidos', 4);
-    this.audio.voice('All bandits destroyed', 1);
+    this.audio.callout('waveClear', 1);
     this.waveTimer = 7;
   }
 
@@ -486,13 +494,8 @@ export class Game {
       const dir = _v.copy(p.velocity).normalize();
       const hit = this.world.terrain.raycast(p.position, dir, p.flight.speed * 6, 25);
       this.timeToImpact = hit > 0 ? hit / Math.max(p.flight.speed, 1) : 99;
-      if (this.timeToImpact < 3.5) this.audio.voice('Pull up', 2.5);
     }
-    if (p.alive && p.hull / p.maxHull < 0.3 && !this.warnedLowHull) {
-      this.warnedLowHull = true;
-      this.audio.voice('Warning. Hull critical', 5);
-    }
-    if (p.hull / p.maxHull > 0.4) this.warnedLowHull = false;
+    if (p.alive && this.state === 'playing') this.voiceCallouts(dt, ctl.missile);
 
     // post fx
     this.hitMarker = Math.max(0, this.hitMarker - dt * 4);
@@ -500,13 +503,45 @@ export class Game {
     const g = p.flight.gForce;
     const u = this.post.combat.uniforms;
     u.uDamage.value = this.damageFlash;
-    u.uBlackout.value = damp(u.uBlackout.value, clamp((g - 7.5) / 3, 0, 0.85), 2, dt);
-    u.uRedout.value = damp(u.uRedout.value, clamp((-g - 2.5) / 2.5, 0, 0.6), 2, dt);
+    u.uBlackout.value = damp(u.uBlackout.value, clamp((g - 6.5) / 4, 0, 0.45), 1.5, dt);
+    u.uRedout.value = damp(u.uRedout.value, clamp((-g - 3) / 3, 0, 0.3), 1.5, dt);
     u.uAberration.value = this.damageFlash * 1.2 + Math.min(this.fx.shake, 1) * 0.4;
     u.uBoost.value = damp(u.uBoost.value, p.flight.boosting && p.alive ? 1 : 0, 4, dt);
 
     this.post.render(dt);
     this.drawHud(dt);
+  }
+
+  /** Cockpit voice warnings (GPWS, threats, systems). */
+  private voiceCallouts(dt: number, missilePressed: boolean) {
+    const p = this.player;
+    const a = this.audio;
+    const f = p.flight;
+    const agl = p.position.y - this.world.surfaceAt(p.position.x, p.position.z);
+    this.whoopTimer -= dt;
+    if (this.timeToImpact < 3.5) {
+      if (this.whoopTimer <= 0) {
+        this.whoopTimer = 2.2;
+        a.gpwsWhoop();
+      }
+      a.callout('pullUp', 2.2);
+    } else if (this.timeToImpact < 6) a.callout('terrain', 6);
+    else if (agl < 90 && f.velocity.y < -12) a.callout('altitude', 8);
+    if (p.incomingMissiles > 0 && p.closestMissileDist < 1300) a.callout('missile', 4);
+    if (p.locked && !this.prevLocked) a.callout('lock', 3);
+    this.prevLocked = p.locked;
+    const sh = p.shield / p.maxShield;
+    if (sh <= 0 && this.prevShield > 0) a.callout('shieldDown', 6);
+    this.prevShield = sh;
+    if (p.overheated && !this.prevOverheat) a.callout('overheat', 5);
+    this.prevOverheat = p.overheated;
+    if (f.speed < f.params.minSpeed * 0.9) a.callout('stall', 6);
+    if (missilePressed && !p.infiniteAmmo && p.missiles <= 0) a.callout('noMissiles', 5);
+    if (p.hull / p.maxHull < 0.3 && !this.warnedLowHull) {
+      this.warnedLowHull = true;
+      a.callout('hullCritical', 5);
+    }
+    if (p.hull / p.maxHull > 0.4) this.warnedLowHull = false;
   }
 
   private updateCamera(dt: number, lookX: number, lookY: number) {
@@ -529,10 +564,10 @@ export class Game {
     }
     if (this.cockpitView) {
       // head lag: positive G pushes the head down, lateral accelerations sway
-      const gx = clamp(-f.angVel.z * 0.012, -0.03, 0.03);
-      const gy = clamp(-(f.gForce - 1) * 0.008, -0.06, 0.04);
-      this.headOffset.x = damp(this.headOffset.x, gx, 6, dt);
-      this.headOffset.y = damp(this.headOffset.y, gy, 6, dt);
+      const gx = clamp(-f.angVel.z * 0.004, -0.012, 0.012);
+      const gy = clamp(-(f.gForce - 1) * 0.003, -0.025, 0.015);
+      this.headOffset.x = damp(this.headOffset.x, gx, 4, dt);
+      this.headOffset.y = damp(this.headOffset.y, gy, 4, dt);
       const eye = _v.copy(p.model.cockpitEye).add(this.headOffset);
       p.localToWorld(eye, cam.position);
       _e.set(lookY, lookX, 0, 'YXZ');
@@ -630,7 +665,7 @@ export class Game {
     } else this.sunVis = 0;
 
     const agl = p.position.y - this.world.surfaceAt(p.position.x, p.position.z);
-    this.hud.draw({
+    const data: HudData = {
       camera: this.camera, player: p, cockpit: this.cockpitView, enemies: this.enemies, target: p.target,
       lockProgress: p.lockProgress, locked: p.locked, lead: p.lead, missiles: this.combat.missiles, agl,
       boostEnergy: p.boostEnergy, stickX: this.input.stickX, stickY: this.input.stickY,
@@ -639,7 +674,9 @@ export class Game {
       score: this.score, kills: this.kills, mode: this.settings.mode, timeToImpact: this.timeToImpact,
       infiniteAmmo: p.infiniteAmmo, sunScreen, hitMarker: this.hitMarker, fps: this.fps,
       paused: false, dead: this.state === 'dead',
-    }, dt);
+    };
+    this.hud.draw(data, dt);
+    if (this.cockpitView && this.state === 'playing') this.panel.update(data, dt);
   }
 
   /** Debug helper for automated QA. */

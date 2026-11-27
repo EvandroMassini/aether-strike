@@ -37,10 +37,11 @@ npm run preview
 - **3 mapas / horários**: Ares (tarde), Kepler (pôr do sol), Vesta (meio-dia), ou semente aleatória.
 - **Modelo de voo arcade-simulado**: inércia rotacional, energia (subir custa velocidade, mergulhar ganha), arrasto induzido em curvas, deriva do vetor velocidade, perda de sustentação em baixa velocidade, força G (blackout/redout visual), boost e freio aerodinâmico.
 - **Cockpit em primeira pessoa** com HUD holográfico completo (escada de arfagem, indicador de inclinação, fita de rumo, fitas de velocidade/altitude, altímetro radar, vetor de trajetória, mira de canhão com *lead*, caixa de alvo, círculo de trava, setas para alvos e mísseis fora da tela, radar giratório), câmera externa e olhar livre.
+- **Painel de instrumentos** no cockpit com 3 telas multifunção ao vivo (sistemas/armas, radar tático/alvo, navegação com horizonte artificial) e luzes de alerta.
 - **Armas**: canhão de plasma com superaquecimento, mísseis guiados com trava, flares que despistam mísseis. **Munição finita ou infinita.**
 - **3 tipos de inimigo** (Wraith, Talon, Warden) com **IA de máquina de estados**: percepção limitada por tempo de reação, perseguição com antecipação, ataque em rajadas, mísseis, evasão de ameaças, *extend*, desvio de terreno e separação entre aliados.
 - **3 níveis de dificuldade**: Recruta, Veterano e Ás.
-- **Áudio 100% sintetizado** (Web Audio API): motor com camadas, vento, canhão, mísseis, explosões com atraso pela distância, tons de trava e de alerta, motores inimigos espacializados em 3D (HRTF) com efeito Doppler, avisos de voz sintetizada ("Pull up", "Missile launch").
+- **Áudio 100% sintetizado** (Web Audio API): motor com camadas, vento, canhão, mísseis, explosões com atraso pela distância, tons de trava e de alerta, motores inimigos espacializados em 3D (HRTF) com efeito Doppler, avisos por voz em **Português ou Inglês** (Arremeter/Pull up, Terreno, Míssil, Alvo travado, Estol...) com alarme GPWS sintetizado.
 - **Pós-processamento**: bloom HDR, tone mapping ACES, vinheta, aberração cromática em impactos, desfoque radial no boost, granulação.
 - **Gamepad** (layout padrão Xbox/PlayStation) com vibração.
 

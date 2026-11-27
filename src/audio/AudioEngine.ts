@@ -1,6 +1,30 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math';
 
+export type VoiceLang = 'pt' | 'en' | 'off';
+export type CalloutId =
+  | 'pullUp' | 'terrain' | 'altitude' | 'missileLaunch' | 'missile' | 'lock' | 'kill' | 'shieldDown'
+  | 'hullCritical' | 'overheat' | 'stall' | 'noMissiles' | 'bandits' | 'newContacts' | 'waveClear';
+
+/** Localized cockpit phrases. prio: 3 = terrain/missile threat, 2 = warning, 1 = info. */
+const CALLOUTS: Record<CalloutId, { prio: number; pt: string[]; en: string[] }> = {
+  pullUp: { prio: 4, pt: ['Arremeter! Arremeter!', 'Suba! Suba!'], en: ['Pull up! Pull up!'] },
+  terrain: { prio: 3, pt: ['Terreno! Terreno!'], en: ['Terrain! Terrain!'] },
+  altitude: { prio: 2, pt: ['Altitude.'], en: ['Altitude.'] },
+  missileLaunch: { prio: 3, pt: ['Míssil disparado!'], en: ['Missile launch!'] },
+  missile: { prio: 3, pt: ['Míssil! Míssil!'], en: ['Missile! Missile!'] },
+  lock: { prio: 1, pt: ['Alvo travado.'], en: ['Locked.'] },
+  kill: { prio: 1, pt: ['Alvo abatido.', 'Abate confirmado.', 'Um a menos.'], en: ['Splash one.', 'Target destroyed.', 'Good kill.'] },
+  shieldDown: { prio: 2, pt: ['Escudo desativado.'], en: ['Shields down.'] },
+  hullCritical: { prio: 2, pt: ['Atenção. Casco crítico.'], en: ['Warning. Hull critical.'] },
+  overheat: { prio: 2, pt: ['Canhão superaquecido.'], en: ['Gun overheat.'] },
+  stall: { prio: 2, pt: ['Estol! Estol!'], en: ['Stall! Stall!'] },
+  noMissiles: { prio: 1, pt: ['Mísseis esgotados.'], en: ['Winchester. No missiles.'] },
+  bandits: { prio: 1, pt: ['Hostis se aproximando.'], en: ['Bandits inbound.'] },
+  newContacts: { prio: 1, pt: ['Novos contatos no radar.'], en: ['New contacts.'] },
+  waveClear: { prio: 1, pt: ['Todos os hostis destruídos.'], en: ['All bandits destroyed.'] },
+};
+
 /**
  * Fully procedural audio: synthesized engines, weapons, explosions, warnings,
  * 3D-spatialized with HRTF panners. No sound files required.
@@ -33,7 +57,6 @@ export class AudioEngine {
   private lastVoice: Record<string, number> = {};
   private enemyVoices = new Map<number, { osc: OscillatorNode; osc2: OscillatorNode; gain: GainNode; panner: PannerNode; filter: BiquadFilterNode }>();
   private listenerPos = new THREE.Vector3();
-  voiceEnabled = true;
 
   /** Must be called from a user gesture. */
   init() {
@@ -75,6 +98,7 @@ export class AudioEngine {
       bd[i] = last * 3.5;
     }
 
+    if ('speechSynthesis' in window) speechSynthesis.getVoices(); // starts async voice loading
     this.buildEngine();
     this.buildTones();
     this.buildMusic();
@@ -516,21 +540,72 @@ export class AudioEngine {
     o.stop(t + dur + 0.05);
   }
 
-  /** Synthesized cockpit voice warnings (Web Speech API), rate limited. */
-  voice(text: string, minInterval = 4) {
-    if (!this.voiceEnabled || !('speechSynthesis' in window)) return;
+  // ------------------------------------------------------------------ voice callouts
+  voiceLang: VoiceLang = 'pt';
+  private speakingPrio = -1;
+  private voiceCache: { pt?: SpeechSynthesisVoice; en?: SpeechSynthesisVoice } = {};
+
+  private pickVoice(lang: 'pt' | 'en'): SpeechSynthesisVoice | undefined {
+    if (this.voiceCache[lang]) return this.voiceCache[lang];
+    const all = speechSynthesis.getVoices();
+    const pref = lang === 'pt' ? ['pt-BR', 'pt-PT', 'pt'] : ['en-US', 'en-GB', 'en'];
+    for (const tag of pref) {
+      const v = all.find((x) => x.lang.replace('_', '-').toLowerCase().startsWith(tag.toLowerCase()));
+      if (v) return (this.voiceCache[lang] = v);
+    }
+    return undefined;
+  }
+
+  /**
+   * Cockpit voice callout by id (Web Speech API), localized PT/EN, rate limited per id.
+   * Higher-priority callouts interrupt lower ones (e.g. PULL UP cuts off a kill confirmation).
+   */
+  callout(id: CalloutId, minInterval = 4) {
+    if (this.voiceLang === 'off' || !('speechSynthesis' in window)) return;
     const now = performance.now() / 1000;
-    if (now - (this.lastVoice[text] ?? -100) < minInterval) return;
-    this.lastVoice[text] = now;
+    if (now - (this.lastVoice[id] ?? -100) < minInterval) return;
+    const def = CALLOUTS[id];
+    if (speechSynthesis.speaking && this.speakingPrio >= def.prio && this.speakingPrio >= 2) return;
+    this.lastVoice[id] = now;
     try {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.rate = 1.15;
-      u.pitch = 0.85;
-      u.volume = clamp(this.volume * 0.9, 0, 1);
+      if (speechSynthesis.speaking && def.prio > this.speakingPrio) speechSynthesis.cancel();
+      const lang = this.voiceLang;
+      const list = def[lang];
+      const u = new SpeechSynthesisUtterance(list[Math.floor(Math.random() * list.length)]);
+      const v = this.pickVoice(lang);
+      if (v) u.voice = v;
+      u.lang = v?.lang ?? (lang === 'pt' ? 'pt-BR' : 'en-US');
+      u.rate = def.prio >= 3 ? 1.25 : 1.12;
+      u.pitch = 0.9;
+      u.volume = clamp(this.volume, 0, 1);
+      this.speakingPrio = def.prio;
+      u.onend = () => (this.speakingPrio = -1);
+      u.onerror = () => (this.speakingPrio = -1);
       speechSynthesis.speak(u);
     } catch {
       /* ignore */
+    }
+  }
+
+  /** GPWS-style "whoop" alarm (synthesized, works even without system voices). */
+  gpwsWhoop() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    for (let k = 0; k < 2; k++) {
+      const t0 = t + k * 0.42;
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(380, t0);
+      o.frequency.exponentialRampToValueAtTime(1250, t0 + 0.32);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.03);
+      g.gain.setValueAtTime(0.16, t0 + 0.28);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
+      o.connect(g).connect(this.master);
+      o.start(t0);
+      o.stop(t0 + 0.4);
     }
   }
 

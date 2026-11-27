@@ -164,7 +164,8 @@ export function buildShip(style: ShipStyle): ShipMesh {
   let radius = 9;
 
   if (style === 'seraph') {
-    const body = lathe([[0, 9.5], [0.35, 8.2], [0.9, 5.5], [1.35, 2.5], [1.55, -1], [1.5, -4], [1.15, -6.4], [0.9, -6.8], [0, -6.8]], 24);
+    // Blunt, rounded nose (ogive radome) instead of a needle tip
+    const body = lathe([[0, 7.7], [0.32, 7.6], [0.62, 7.3], [0.9, 6.75], [1.15, 5.7], [1.35, 3.9], [1.5, 1.3], [1.55, -1], [1.5, -4], [1.15, -6.4], [0.9, -6.8], [0, -6.8]], 28);
     body.scale(1, 0.62, 1);
     add(body, hull);
     // dorsal spine
@@ -310,8 +311,6 @@ export function buildShip(style: ShipStyle): ShipMesh {
 export function buildCockpit(): THREE.Group {
   const g = new THREE.Group();
   const frame = new THREE.MeshStandardMaterial({ color: 0x1b2128, metalness: 0.6, roughness: 0.5 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0b0e12, metalness: 0.3, roughness: 0.8 });
-  const screen = (col: THREE.Color) => new THREE.MeshBasicMaterial({ color: col, fog: false });
 
   // Canopy bows: arcs over the head
   const bow = (z: number, r: number, thick: number) => {
@@ -327,28 +326,13 @@ export function buildCockpit(): THREE.Group {
     rail.position.set(s * 0.95, -0.62, -0.2);
     g.add(rail);
   }
-  // Instrument panel (glareshield + MFDs)
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 0.4), dark);
-  panel.position.set(0, -0.72, -0.9);
-  panel.rotation.x = -0.35;
-  g.add(panel);
-  const glare = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.26), frame);
-  glare.position.set(0, -0.56, -0.95);
-  g.add(glare);
-  const mfdGeo = new THREE.PlaneGeometry(0.28, 0.18);
-  const cols = [new THREE.Color(0.05, 0.6, 0.5), new THREE.Color(0.1, 0.35, 0.7), new THREE.Color(0.05, 0.6, 0.5)];
-  for (let i = 0; i < 3; i++) {
-    const mfd = new THREE.Mesh(mfdGeo, screen(cols[i]));
-    mfd.position.set((i - 1) * 0.36, -0.69, -0.69);
-    mfd.rotation.x = -0.35;
-    g.add(mfd);
-  }
+  // The instrument panel itself (live MFDs) is built by ui/CockpitPanel.ts
   // HUD combiner glass
   const comb = new THREE.Mesh(
     new THREE.PlaneGeometry(0.3, 0.22),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.4, 0.3), transparent: true, opacity: 0.08, fog: false, depthWrite: false }),
   );
-  comb.position.set(0, -0.42, -1.0);
+  comb.position.set(0, -0.12, -0.95);
   comb.rotation.x = -0.2;
   g.add(comb);
   g.traverse((o) => {

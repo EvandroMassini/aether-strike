@@ -70,7 +70,7 @@ Quando o jogador se afasta mais de 1,5 chunk da origem da cena, todo o conteúdo
 - Autoridade de comando reduzida em baixa velocidade.
 - Energia: `v += -forward.y · g · 1.1 · dt` (subida perde, mergulho ganha); arrasto induzido proporcional à taxa de curva; aceleração/arrasto rumo à velocidade alvo do acelerador; boost; freio aerodinâmico.
 - Vetor velocidade converge para o nariz com taxa de "aderência" (derrapagem visível no marcador de trajetória).
-- Afundamento em baixa velocidade (perda de sustentação) e estimativa de G.
+- Afundamento em baixa velocidade (perda de sustentação) e estimativa de G com "amortecedores inerciais" (18% do G bruto).
 
 ### ShipModel (`entities/ShipModel.ts`)
 Geometria 100% procedural (`LatheGeometry` para fuselagens/naceles, `ExtrudeGeometry` para asas/canards/derivas), textura de painéis gerada em canvas, materiais PBR metálicos, faixas emissivas, chamas de motor aditivas que escalam com o acelerador e boost, sprite de brilho, luzes de navegação. 4 estilos: Seraph (jogador), Wraith, Talon, Warden. Cockpit separado (painel, MFDs, combinador, trilhos) preso à nave.
@@ -99,6 +99,12 @@ Geometria 100% procedural (`LatheGeometry` para fuselagens/naceles, `ExtrudeGeom
 
 ## Áudio (`audio/AudioEngine.ts`)
 Grafo Web Audio: fontes → `sfx` → `master` → compressor → saída, com envio para reverberação por convolução (impulso gerado). Sons contínuos (motor, turbina, ruído grave, vento, boost, tons de trava, alerta de míssil, trilha ambiente) modulados por parâmetros a cada frame; sons pontuais sintetizados sob demanda (osciladores + ruído filtrado + envelopes). `PannerNode` HRTF para fontes 3D, atraso de propagação do som em explosões distantes, Doppler simulado nos motores inimigos. Voz via Web Speech API com limite de repetição.
+
+## Painel de instrumentos (`ui/CockpitPanel.ts`)
+Malhas do painel presas ao cockpit; cada MFD é um `CanvasTexture` redesenhado a 15 Hz a partir do mesmo `HudData` do HUD (sem custo de render extra além de 4 uploads de textura pequenos). Material sem tone mapping para manter as cores das telas.
+
+## Voz (`AudioEngine.callout`)
+Tabela de frases por id (PT/EN), escolha automática de uma voz do sistema no idioma, prioridade (avisos de terreno e míssil cancelam falas informativas), limite de repetição por id; `gpwsWhoop()` sintetiza o alarme de terreno. Os gatilhos ficam em `Game.voiceCallouts` (tempo até impacto por raycast, altitude radar, mísseis, trava, escudo, calor, estol, munição).
 
 ## HUD (`ui/HUD.ts`)
 Canvas 2D sobreposto, consciente de DPR, desenhado a cada frame a partir de um `HudData`. Projeção mundo→tela com tratamento de pontos atrás da câmera (setas na borda). *Lens flare* em espaço de tela com visibilidade testada por raycast no terreno.

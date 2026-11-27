@@ -125,7 +125,8 @@ export class FlightModel {
     this.position.addScaledVector(this.velocity, dt);
 
     // Approximate G load (felt by the pilot along local up).
-    const gTurn = (this.speed * w.x) / G;
-    this.gForce = damp(this.gForce, gTurn + upY, 6, dt);
+    // Inertial dampers: the arcade turn rates would produce ~40 G; the pilot feels ~18%.
+    const gTurn = ((this.speed * w.x) / G) * 0.18;
+    this.gForce = damp(this.gForce, gTurn + upY, 4, dt);
   }
 }

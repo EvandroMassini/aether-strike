@@ -47,7 +47,7 @@ const CombatShader = {
       // G blackout tunnel
       float tunnel = smoothstep(1.1 - uBlackout * 1.0, 0.2 - uBlackout * 0.2, r);
       col *= mix(1.0, tunnel, uBlackout);
-      col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), uBlackout * 0.7);
+      col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), uBlackout * 0.4);
       col = mix(col, col * vec3(1.4, 0.25, 0.2), uRedout);
       // damage flash
       col = mix(col, vec3(1.2, 0.08, 0.04) * (0.4 + r), uDamage * smoothstep(0.15, 1.0, r) * 0.85);

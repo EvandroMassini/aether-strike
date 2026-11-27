@@ -180,8 +180,11 @@ export class HUD {
     this.drawSpeedAlt(d);
     this.drawTargets(d, cam);
     this.drawMissileWarnings(d, cam);
-    this.drawStatus(d);
-    this.drawRadar(d);
+    // In the cockpit, status and radar live on the instrument panel MFDs.
+    if (!d.cockpit) {
+      this.drawStatus(d);
+      this.drawRadar(d);
+    }
     this.drawTopInfo(d);
     this.drawWarnings(d);
     if (d.hitMarker > 0) {
@@ -252,7 +255,7 @@ export class HUD {
     c.translate(this.w / 2, this.h / 2);
     c.strokeStyle = HOLO_DIM;
     c.lineWidth = 1.2;
-    const R = Math.min(this.h * 0.36, 300);
+    const R = Math.min(this.h * 0.22, 220);
     c.beginPath();
     c.arc(0, 0, R, Math.PI * 0.5 - 0.8, Math.PI * 0.5 + 0.8);
     c.stroke();

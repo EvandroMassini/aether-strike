@@ -53,6 +53,12 @@ Opção **Munição infinita** nas configurações (canhão ainda superaquece pa
 | Uso de flares / evasão | 25% | 55% | 85% |
 | Dano recebido pelo jogador | 60% | 100% | 130% |
 
+## Avisos por voz
+Português, Inglês ou desligado. Arremeter/Pull up (com alarme GPWS), Terreno, Altitude, Míssil disparado, Míssil próximo, Alvo travado, Alvo abatido, Escudo desativado, Casco crítico, Superaquecimento, Estol, Mísseis esgotados, avisos de onda.
+
+## Painel de instrumentos (cockpit)
+SYS·ARMAS · TAC·RADAR · NAV·ADI + faixa de luzes de alerta.
+
 ## HUD
 - Pitch ladder, horizonte artificial, fita de rumo (heading), velocidade e altitude (barométrica e radar).
 - Vetor de velocidade (flight path marker).
