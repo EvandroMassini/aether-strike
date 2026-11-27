@@ -1,0 +1,92 @@
+:root {
+  --holo: #6effd2;
+  --holo-dim: rgba(110, 255, 210, 0.35);
+  --warn: #ff4a3d;
+  --bg: rgba(4, 12, 20, 0.78);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: #000; color: #dff;
+  font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+  user-select: none;
+}
+#app { position: fixed; inset: 0; }
+#gl, #hud { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { pointer-events: none; }
+#fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+
+.screen {
+  position: absolute; inset: 0; display: none;
+  align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(0, 20, 30, 0.35), rgba(0, 0, 0, 0.75));
+  backdrop-filter: blur(3px);
+}
+.screen.visible { display: flex; animation: fadein 0.35s ease; }
+@keyframes fadein { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+
+#loading { background: #02070c; flex-direction: column; gap: 22px; }
+#loading .bar { width: 420px; height: 4px; background: #0c2a2a; overflow: hidden; }
+#loadbar { height: 100%; width: 0%; background: var(--holo); box-shadow: 0 0 12px var(--holo); transition: width 0.2s; }
+#loadtext { font-family: 'Orbitron'; font-size: 12px; letter-spacing: 4px; color: var(--holo-dim); }
+
+.logo {
+  font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 56px;
+  letter-spacing: 10px; color: #fff; text-align: center;
+  text-shadow: 0 0 24px rgba(110, 255, 210, 0.6);
+}
+.logo span { color: var(--holo); margin-left: 18px; }
+.subtitle { font-family: 'Orbitron'; font-size: 11px; letter-spacing: 5px; color: var(--holo-dim); text-align: center; margin: 4px 0 26px; }
+
+.menu-panel {
+  background: var(--bg); border: 1px solid var(--holo-dim);
+  padding: 34px 44px; min-width: 560px; max-width: 92vw;
+  box-shadow: 0 0 60px rgba(0, 255, 200, 0.08), inset 0 0 40px rgba(0, 255, 200, 0.04);
+  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+  display: flex; flex-direction: column; gap: 12px;
+  max-height: 94vh; overflow-y: auto;
+}
+.menu-panel.wide { min-width: 760px; }
+.menu-panel h2 { font-family: 'Orbitron'; letter-spacing: 6px; color: var(--holo); margin: 0 0 10px; text-align: center; }
+
+.group label { display: block; font-family: 'Orbitron'; font-size: 10px; letter-spacing: 3px; color: var(--holo-dim); margin-bottom: 5px; }
+.group.row { display: flex; gap: 28px; }
+.group.row > div { flex: 1; }
+.group label.check { font-family: 'Rajdhani'; font-size: 15px; letter-spacing: 0; color: #cfe; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+
+.seg { display: flex; gap: 4px; }
+.seg button {
+  flex: 1; padding: 9px 6px; background: rgba(110, 255, 210, 0.05);
+  border: 1px solid rgba(110, 255, 210, 0.2); color: #bdd;
+  font-family: 'Rajdhani'; font-weight: 600; font-size: 15px; cursor: pointer; transition: all 0.15s;
+}
+.seg button:hover { background: rgba(110, 255, 210, 0.14); color: #fff; }
+.seg button.active { background: rgba(110, 255, 210, 0.22); border-color: var(--holo); color: #fff; box-shadow: 0 0 12px rgba(110, 255, 210, 0.25); }
+
+input[type='range'] { width: 100%; accent-color: var(--holo); }
+input[type='checkbox'] { accent-color: var(--holo); width: 16px; height: 16px; }
+
+button.primary, button.ghost {
+  margin-top: 8px; padding: 14px; font-family: 'Orbitron'; font-weight: 700;
+  font-size: 15px; letter-spacing: 6px; cursor: pointer; transition: all 0.15s;
+}
+button.primary { background: var(--holo); color: #021; border: none; box-shadow: 0 0 22px rgba(110, 255, 210, 0.45); }
+button.primary:hover { filter: brightness(1.15); box-shadow: 0 0 34px rgba(110, 255, 210, 0.7); }
+button.ghost { background: transparent; color: var(--holo); border: 1px solid var(--holo-dim); }
+button.ghost:hover { background: rgba(110, 255, 210, 0.1); }
+
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th { text-align: left; font-family: 'Orbitron'; font-size: 11px; letter-spacing: 2px; color: var(--holo); padding: 6px 10px; border-bottom: 1px solid var(--holo-dim); }
+td { padding: 6px 10px; border-bottom: 1px solid rgba(110, 255, 210, 0.08); color: #cde; }
+.hint { color: var(--holo-dim); font-size: 14px; }
+
+#goStats { font-size: 20px; text-align: center; line-height: 1.6; color: #cfe; }
+#goStats b { color: var(--holo); font-family: 'Orbitron'; }
+
+#clickToFly {
+  position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%);
+  font-family: 'Orbitron'; letter-spacing: 3px; font-size: 13px; color: var(--holo);
+  background: var(--bg); padding: 10px 20px; border: 1px solid var(--holo-dim); pointer-events: none;
+}
+.hidden { display: none !important; }

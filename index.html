@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AETHER STRIKE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gl"></canvas>
+      <canvas id="hud"></canvas>
+      <div id="fade"></div>
+
+      <!-- Tela de carregamento -->
+      <div id="loading" class="screen visible">
+        <div class="logo">AETHER<span>STRIKE</span></div>
+        <div class="bar"><div id="loadbar"></div></div>
+        <div id="loadtext">Gerando planeta...</div>
+      </div>
+
+      <!-- Menu principal -->
+      <div id="menu" class="screen">
+        <div class="menu-panel">
+          <div class="logo">AETHER<span>STRIKE</span></div>
+          <div class="subtitle">VX-9 SERAPH · TACTICAL AEROSPACE COMBAT</div>
+
+          <div class="group">
+            <label>MODO</label>
+            <div class="seg" data-setting="mode">
+              <button data-value="combat">Combate</button>
+              <button data-value="free">Voo Livre</button>
+            </div>
+          </div>
+          <div class="group">
+            <label>DIFICULDADE</label>
+            <div class="seg" data-setting="difficulty">
+              <button data-value="recruit">Recruta</button>
+              <button data-value="veteran">Veterano</button>
+              <button data-value="ace">Ás</button>
+            </div>
+          </div>
+          <div class="group">
+            <label>MUNIÇÃO</label>
+            <div class="seg" data-setting="infiniteAmmo">
+              <button data-value="false">Finita</button>
+              <button data-value="true">Infinita</button>
+            </div>
+          </div>
+          <div class="group">
+            <label>GRÁFICOS</label>
+            <div class="seg" data-setting="quality">
+              <button data-value="low">Baixo</button>
+              <button data-value="medium">Médio</button>
+              <button data-value="high">Alto</button>
+              <button data-value="ultra">Ultra</button>
+            </div>
+          </div>
+          <div class="group">
+            <label>MAPA / SEMENTE</label>
+            <div class="seg" data-setting="seed">
+              <button data-value="1337">Ares</button>
+              <button data-value="4242">Kepler</button>
+              <button data-value="90210">Vesta</button>
+              <button data-value="random">Aleatório</button>
+            </div>
+          </div>
+          <div class="group row">
+            <div>
+              <label>SENSIB. MOUSE <span id="sensVal"></span></label>
+              <input type="range" id="sens" min="0.2" max="3" step="0.05" />
+            </div>
+            <div>
+              <label>VOLUME <span id="volVal"></span></label>
+              <input type="range" id="vol" min="0" max="1" step="0.01" />
+            </div>
+          </div>
+          <div class="group row">
+            <label class="check"><input type="checkbox" id="invertY" /> Inverter eixo Y</label>
+            <label class="check"><input type="checkbox" id="aimAssist" /> Assistência de mira</label>
+          </div>
+
+          <button id="startBtn" class="primary">DECOLAR</button>
+          <button id="fullscreenBtn" class="ghost">TELA CHEIA</button>
+          <button id="controlsBtn" class="ghost">CONTROLES</button>
+        </div>
+      </div>
+
+      <!-- Controles -->
+      <div id="controls" class="screen">
+        <div class="menu-panel wide">
+          <h2>CONTROLES</h2>
+          <table>
+            <tr><th>Ação</th><th>Teclado / Mouse</th><th>Gamepad</th></tr>
+            <tr><td>Arfagem / Rolagem</td><td>Mouse · ↑/↓ · ←/→</td><td>Analógico esquerdo</td></tr>
+            <tr><td>Guinada (leme)</td><td>A / D</td><td>LB / RB</td></tr>
+            <tr><td>Acelerar / Reduzir</td><td>W / S · Shift · R / F</td><td>Analógico direito ↑↓</td></tr>
+            <tr><td>Boost</td><td>Espaço (segurar)</td><td>A / ✕</td></tr>
+            <tr><td>Freio aerodinâmico</td><td>X (segurar)</td><td>Analógico direito ↓ forte</td></tr>
+            <tr><td>Canhão de plasma</td><td>Botão esquerdo · J</td><td>RT</td></tr>
+            <tr><td>Míssil guiado</td><td>Botão direito · K</td><td>LT</td></tr>
+            <tr><td>Flares</td><td>E</td><td>B / ○</td></tr>
+            <tr><td>Trocar alvo</td><td>Q · Roda do mouse</td><td>Y / △</td></tr>
+            <tr><td>Câmera cockpit/externa</td><td>C</td><td>Select / View</td></tr>
+            <tr><td>Olhar ao redor</td><td>Botão do meio (segurar) + mouse</td><td>—</td></tr>
+            <tr><td>Zoom do radar</td><td>Z</td><td>D-pad ↑</td></tr>
+            <tr><td>Pausa</td><td>Esc · P</td><td>Start / Menu</td></tr>
+          </table>
+          <p class="hint">Dica: o mouse funciona como um joystick virtual — o pequeno círculo no centro do HUD mostra a deflexão. Ele recentra sozinho.</p>
+          <button id="controlsBack" class="primary">VOLTAR</button>
+        </div>
+      </div>
+
+      <!-- Pausa -->
+      <div id="pause" class="screen">
+        <div class="menu-panel">
+          <h2>PAUSA</h2>
+          <button id="resumeBtn" class="primary">CONTINUAR</button>
+          <button id="restartBtn" class="ghost">REINICIAR MISSÃO</button>
+          <button id="quitBtn" class="ghost">MENU PRINCIPAL</button>
+        </div>
+      </div>
+
+      <!-- Fim de jogo -->
+      <div id="gameover" class="screen">
+        <div class="menu-panel">
+          <h2 id="goTitle">AERONAVE DESTRUÍDA</h2>
+          <div id="goStats"></div>
+          <button id="goRestart" class="primary">TENTAR NOVAMENTE</button>
+          <button id="goMenu" class="ghost">MENU PRINCIPAL</button>
+        </div>
+      </div>
+
+      <div id="clickToFly" class="hidden">Clique para capturar o mouse</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

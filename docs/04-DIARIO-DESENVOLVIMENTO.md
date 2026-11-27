@@ -1,0 +1,65 @@
+# AETHER STRIKE — Diário de Desenvolvimento
+
+Registro do trabalho de cada fase, das verificações feitas e dos bugs encontrados e corrigidos.
+Método de verificação: `tsc --noEmit` sem erros + execução no navegador embutido com capturas de tela
+(*snapshots* salvos por um endpoint de desenvolvimento do Vite) + testes automatizados por script que
+avançam a simulação em passo fixo (`game.frame(1/60)`).
+
+---
+
+## Fase 0 — Planejamento
+- Definidos visão, pilares, tecnologia (TypeScript + Three.js + Vite + Web Audio), competências e fases → `01-PLANEJAMENTO.md`.
+- GDD com naves, armas, IA, dificuldade, HUD e controles → `02-GAME-DESIGN.md`.
+
+## Fase 1 — Base do projeto
+- `package.json`, `tsconfig.json` (strict), `vite.config.ts`, `index.html` com telas de carregamento/menu/controles/pausa/fim de jogo, CSS holográfico.
+- Módulos centrais: matemática (PRNG determinístico, interceptação, distância segmento-ponto), configurações persistentes com perfis de qualidade, input unificado (teclado, mouse com joystick virtual, gamepad).
+- **Verificação**: typecheck OK.
+
+## Fase 2 — Mundo
+- Gerador de terreno, workers, chunks com LOD e saias, árvores instanciadas, céu em cubemap, neblina de altura, água, nuvens.
+- **Bugs encontrados e corrigidos:**
+  1. **Tela totalmente branca** — a radiância do céu Preetham (~6) estava muito acima do terreno iluminado. *Correção*: escala `SKY_SCALE = 0.22` aplicada ao fundo, à neblina e ao reflexo da água; exposição recalibrada.
+  2. **Jogador nascia sobre o oceano** — mapeado o terreno em ASCII pelo navegador para escolher a região. *Correção*: menos oceano (continentalidade +0.08), montanhas mais altas, deslocamento do ponto de origem para perto dos cânions.
+  3. **Véu leitoso sobre toda a imagem** — isolado por testes A/B (bloom ligado/desligado): o bloom capturava o disco solar HDR e o céu. *Correção*: limiar de bloom alto (só emissivos), disco solar removido do cubemap e substituído por sprite controlado.
+  4. **Iluminação chapada** — luz ambiente do ambiente (IBL) forte demais. *Correção*: `environmentIntensity` e luz hemisférica reduzidas.
+  5. **Faixa clara no horizonte do oceano** — a cor da neblina era escurecida/dessaturada artificialmente. *Correção*: usar a cor exata do horizonte do cubemap.
+  6. Grama pálida/amarelada → paleta e mistura por umidade ajustadas.
+
+## Fase 3 — Nave, voo, cockpit, HUD
+- Modelos procedurais das 4 naves, chamas de motor, cockpit, modelo de voo, câmeras (cockpit com atraso de cabeça por G, externa com mola, órbita de morte), HUD completo.
+- **Bugs encontrados e corrigidos:**
+  1. **Jogo travado em "carregando"** nos testes — o navegador pausa `requestAnimationFrame` em abas ocultas. *Correção*: `frame(fixedDt)` para avançar em passo fixo; `THREE.Clock` (obsoleto) substituído por `performance.now()`; `PCFSoftShadowMap` (removido no r187) → `PCFShadowMap`.
+  2. **Linhas brancas saindo da nave até a origem** — rastros iniciavam com pontos em (0,0,0) e carimbo de tempo 0. *Correção*: carimbos inicializados como expirados.
+  3. **Câmera do cockpit dentro da "espinha" dorsal** e cockpit ocupando a tela. *Correção*: espinha movida para trás da cabine, olho reposicionado, arco frontal removido (canopy em bolha), painel e trilhos rebaixados.
+  4. Nuvens brilhantes demais (disparavam bloom) → iluminação das nuvens reduzida.
+
+## Fase 4 — Combate e IA
+- Projéteis, mísseis, flares, dano com escudo, IA de máquina de estados, 3 tipos de inimigos, dificuldade, ondas, pontuação.
+- **Testes automatizados**: (a) alvo congelado à frente → acertos e abate; (b) IA × IA (jogador pilotado pela própria IA) por 60 s; (c) inimigos contra alvo em curva constante nas 3 dificuldades; (d) progressão de 4 ondas com mísseis inimigos e flares.
+- **Bugs encontrados e corrigidos:**
+  1. **Inimigos quase não acertavam** um alvo voando reto — ficavam a ~1,3 km. *Correção*: no ataque, aproximam até ~450 m e controlam o acelerador pela velocidade de aproximação; alcance máximo de tiro depende da habilidade; tempo de ataque antes do *extend* aumentado.
+  2. **Erro de mira exagerado** (2,2° gerava ~20 m de dispersão a 550 m). *Correção*: recalibrado — Recruta 1,8°, Veterano 1,0°, Ás 0,35°.
+  3. **Tiros invisíveis** — cápsulas de 0,28 m de raio. *Correção*: traçantes de 1,1 m × 26 m com cor HDR (bloom).
+  4. **Morte com casco cheio** em passagens frente a frente (colisão nave-nave). *Correção*: colisões entre aeronaves desativadas (convenção do gênero arcade-sim).
+  5. **Pitch zero com alvo exatamente atrás** no controlador da IA. *Correção*: magnitude do comando baseada no ângulo total.
+  6. Inimigos difíceis de ver → escala visual 1,35×, sprites de brilho dos motores e rastro iônico vermelho.
+  7. Rastro de fumaça do míssil fraco → partículas maiores, mais opacas, ruído menos agressivo.
+  8. Míssil de 75 de dano deixava o Wraith com 5 de vida → 90.
+- **Resultados de balanceamento** (alvo em curva constante, sem reagir): Recruta — dano esporádico; Veterano — desgasta o escudo continuamente; Ás — abate em ~30 s. Ondas: W1 só Wraiths; W2 + Talons; W4 + Warden.
+
+## Fase 5 — Áudio, efeitos, menus
+- Motor de áudio sintetizado completo, explosões com fogo/fumaça/destroços/luz/tremor, pós-processamento de combate, menus com persistência, tela cheia, vibração do gamepad.
+- **Bugs encontrados e corrigidos:**
+  1. Brilho dos motores estourado na câmera externa → intensidades HDR das chamas reduzidas.
+  2. Rastro iônico do jogador poluía a visão → só inimigos têm rastro iônico.
+  3. Aberração cromática forte demais em explosões próximas → reduzida.
+
+## Fase 6 — Testes finais e polimento
+- Build de produção (`vite build`) testado com `vite preview`: workers empacotados, sem erros, ganchos de depuração excluídos.
+- **Bugs encontrados e corrigidos:**
+  1. **Nascimento de frente para uma parede de montanha** no mapa Kepler. *Correção*: *spawn* inteligente — avalia 16 rumos, escolhe o corredor de 7 km com o terreno mais baixo e define a altitude acima do ponto mais alto dos primeiros 4 km.
+  2. **Dois mapas com o mesmo horário** (mapeamento por `seed % 3`). *Correção*: tabela explícita por mapa.
+  3. **Serrilhado nas cristas** em LODs distantes → crista do ruído arredondada e uma oitava a menos.
+  4. **Ctrl+W fechava a aba** (Ctrl reduzia o acelerador, W era arfagem). *Correção*: W/S = acelerador, setas = arfagem; Ctrl não é mais usado.
+  5. Menu podia exceder a altura de telas pequenas → painel com rolagem.
