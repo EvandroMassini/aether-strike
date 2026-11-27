@@ -8,6 +8,10 @@ vales, cânions, mesetas, lagos e litoral, contra caças inimigos com IA em trê
 
 ## Como jogar
 
+**▶ Jogar online:** https://evandromassini.github.io/aether-strike/ (Chrome, Edge ou Firefox no computador; clique na tela para capturar o mouse)
+
+### Rodar localmente
+
 Requisitos: **Node.js 18+** e um navegador moderno (Chrome, Edge ou Firefox) com WebGL2.
 
 ```powershell
@@ -64,6 +68,10 @@ npm run preview
 | Pausa | Esc · P | Start |
 
 O mouse funciona como um **joystick virtual**: o pequeno círculo no centro do HUD mostra a deflexão, que recentra sozinha.
+
+## Publicação
+
+O workflow `.github/workflows/deploy.yml` compila (`npm run build`) e publica a pasta `dist/` no GitHub Pages a cada push na branch `main`.
 
 ## Documentação
 
