@@ -104,7 +104,7 @@ export class Ship {
     if (!this.alive) return { shieldHit: false, killed: false };
     amount *= this.damageTaken;
     this.lastHitTime = time;
-    this.shieldDelay = 4;
+    this.shieldDelay = this.team === 'player' ? 5 : 4;
     let shieldHit = false;
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, amount);

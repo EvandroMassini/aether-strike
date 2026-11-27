@@ -266,6 +266,7 @@ export class AudioEngine {
 
   setMusic(level: number) {
     if (!this.ctx) return;
+    this.musicLevel = level;
     this.musicGain.gain.setTargetAtTime(level, this.ctx.currentTime, 1.2);
   }
 
@@ -519,8 +520,9 @@ export class AudioEngine {
     const o = ctx.createOscillator();
     o.type = 'triangle';
     o.frequency.setValueAtTime(2400, t);
+    o.frequency.exponentialRampToValueAtTime(1600, t + 0.05);
     const g = ctx.createGain();
-    this.env(g, t, 0.05, 0.001, 0.04);
+    this.env(g, t, 0.14, 0.001, 0.06);
     o.connect(g).connect(this.sfx);
     o.start(t);
     o.stop(t + 0.06);
@@ -577,15 +579,30 @@ export class AudioEngine {
       u.lang = v?.lang ?? (lang === 'pt' ? 'pt-BR' : 'en-US');
       u.rate = def.prio >= 3 ? 1.25 : 1.12;
       u.pitch = 0.9;
-      u.volume = clamp(this.volume, 0, 1);
+      // Speech can't exceed volume 1.0, so instead the game mix is ducked while the voice speaks.
+      u.volume = this.volume > 0.05 ? 1 : 0;
       this.speakingPrio = def.prio;
-      u.onend = () => (this.speakingPrio = -1);
-      u.onerror = () => (this.speakingPrio = -1);
+      this.duck(true);
+      const done = () => {
+        this.speakingPrio = -1;
+        if (!speechSynthesis.speaking) this.duck(false);
+      };
+      u.onend = done;
+      u.onerror = done;
       speechSynthesis.speak(u);
     } catch {
       /* ignore */
     }
   }
+
+  /** Lower game sounds (engines, guns, music) while a voice callout plays. */
+  private duck(on: boolean) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.sfx.gain.setTargetAtTime(on ? 0.28 : 1, t, on ? 0.04 : 0.25);
+    this.musicGain.gain.setTargetAtTime(on ? 0 : this.musicLevel, t, 0.1);
+  }
+  private musicLevel = 0;
 
   /** GPWS-style "whoop" alarm (synthesized, works even without system voices). */
   gpwsWhoop() {
@@ -600,8 +617,8 @@ export class AudioEngine {
       o.frequency.exponentialRampToValueAtTime(1250, t0 + 0.32);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.03);
-      g.gain.setValueAtTime(0.16, t0 + 0.28);
+      g.gain.exponentialRampToValueAtTime(0.38, t0 + 0.03);
+      g.gain.setValueAtTime(0.38, t0 + 0.28);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
       o.connect(g).connect(this.master);
       o.start(t0);

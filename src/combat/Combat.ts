@@ -234,7 +234,8 @@ export class Combat {
       if (!dead) {
         for (const s of this.ships) {
           if (!s.alive || s.team === b.owner.team) continue;
-          const r = s.radius * (s.team === 'enemy' ? 1.0 : 0.75);
+          // generous enemy hitbox (player shots), tighter player hitbox (enemy shots)
+          const r = s.radius * (s.team === 'enemy' ? 1.3 : 0.75);
           // quick reject
           if (Math.abs(s.position.x - b.pos.x) > 200 || Math.abs(s.position.z - b.pos.z) > 200) continue;
           if (segPointDistSq(b.prev, b.pos, s.position) < r * r) {

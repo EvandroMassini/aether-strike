@@ -12,14 +12,14 @@ não estola, mas perde sustentação em baixa velocidade (cai lentamente).
 | Taxa de arfagem (pitch) | 1.6 rad/s |
 | Guinada (yaw) | 0.6 rad/s |
 | Casco | 100 pontos |
-| Escudo | 100 pontos, regenera após 4 s sem dano |
+| Escudo | 100 pontos, regenera 6/s após 5 s sem dano |
 | Energia de boost | 100, consome 25/s, regenera 12/s |
 
 ## Armamentos
 
 | Arma | Munição (modo finito) | Comportamento |
 |------|-----|---------------|
-| Canhão de plasma | 1200 disparos | Projéteis rápidos (1400 m/s), cadência 14/s, superaquece se usado sem parar |
+| Canhão de plasma | 1200 disparos | Projéteis rápidos (1500 m/s), 9 de dano, cadência 14/s, superaquece se usado sem parar |
 | Mísseis guiados "Lance" | 16 | Precisa de trava (alvo no cone de 20° por 1,2 s). Navegação proporcional. |
 | Flares | 30 | Despista mísseis inimigos com probabilidade que depende da dificuldade |
 
@@ -97,3 +97,7 @@ Função de altura determinística por semente:
 - Shader colore por altura, inclinação e ruído: areia, grama, floresta, rocha estratificada, neve.
 - Chunks de 1024 m em 3 níveis de LOD, gerados incrementalmente (orçamento por frame).
 - Vegetação instanciada (pinheiros) em encostas suaves.
+
+## Balanceamento (Fase 8)
+- Inimigos: velocidade máx. 330–370 m/s, boost 450–500 m/s **com energia limitada**; canhão 5,5–7 de dano por acerto (× dificuldade: 0,6 / 1,0 / 1,3); escudo regenera 3/s.
+- Evasão contra tiro: uma reação por ameaça, recarga de 5–9 s.

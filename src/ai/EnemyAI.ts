@@ -43,6 +43,10 @@ export class EnemyAI {
   private aimJitter = new THREE.Vector3();
   private losClear = true;
   private reactedToMissile = false;
+  private reactedToGun = false;
+  private gunEvade = false;
+  private evadeCooldown = 0;
+  private boostEnergy = 1;
   /** debugging / HUD */
   terrainUrgency = 0;
 
@@ -161,7 +165,7 @@ export class EnemyAI {
         }
         this.desired.copy(this.breakDir);
         throttle = 1;
-        boost = me.incomingMissiles > 0 || this.stateTime < 1.2;
+        boost = me.incomingMissiles > 0 || (!this.gunEvade && this.stateTime < 1.2);
         if (me.incomingMissiles > 0 && me.closestMissileDist < 1400) {
           if (Math.random() < this.diff.flareSkill * dt * 3) combat.dropFlares(me);
         }
@@ -235,6 +239,13 @@ export class EnemyAI {
     const yaw = clamp(_l.x * 3, -1, 1);
 
     f.throttle = clamp(throttle, 0, 1);
+    // AI boost is energy-limited like the player's (no infinite afterburner).
+    if (boost && this.boostEnergy > 0.05) {
+      this.boostEnergy = Math.max(0, this.boostEnergy - dt * 0.22);
+    } else {
+      boost = false;
+      this.boostEnergy = Math.min(1, this.boostEnergy + dt * 0.08);
+    }
     f.boosting = boost;
     f.update(dt, pitch, roll, yaw);
   }
@@ -265,19 +276,28 @@ export class EnemyAI {
         this.reactedToMissile = true;
         if (Math.random() < this.diff.evadeSkill + 0.15) {
           this.setState('evade', rand(2.5, 4));
+          this.gunEvade = false;
           this.pickBreak(dirTo);
           return;
         }
       }
     }
     if (me.incomingMissiles === 0) this.reactedToMissile = false;
-    if (playerBehind && playerAimingAtMe && dist < 1500 && this.state !== 'evade') {
-      if (Math.random() < this.diff.evadeSkill * 0.8) {
-        this.setState('evade', rand(1.8, 3.2));
+    // Gun threat: one reaction roll per threat episode, then a cooldown — gives the
+    // player real firing windows instead of an enemy that breaks every 0.45 s.
+    this.evadeCooldown -= this.diff.reaction;
+    const gunThreat = playerBehind && playerAimingAtMe && dist < 1300;
+    if (gunThreat && !this.reactedToGun && this.state !== 'evade' && this.evadeCooldown <= 0) {
+      this.reactedToGun = true;
+      if (Math.random() < this.diff.evadeSkill * 0.7) {
+        this.setState('evade', rand(1.4, 2.4));
+        this.gunEvade = true;
+        this.evadeCooldown = rand(5, 9);
         this.pickBreak(dirTo);
         return;
       }
     }
+    if (!gunThreat) this.reactedToGun = false;
 
     switch (this.state) {
       case 'patrol':

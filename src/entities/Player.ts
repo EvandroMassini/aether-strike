@@ -25,7 +25,7 @@ export class Player extends Ship {
 
   constructor(scene: THREE.Scene, infinite: boolean) {
     super(scene, 'seraph', 'player', SERAPH_PARAMS, {
-      hull: 100, shield: 100, shieldRegen: 10, ammo: 1500, missiles: 16, flares: 30,
+      hull: 100, shield: 100, shieldRegen: 6, ammo: 1500, missiles: 16, flares: 30,
     }, 'SERAPH');
     this.infiniteAmmo = infinite;
   }
@@ -143,7 +143,7 @@ export class Player extends Ship {
           this.lead = t.position.clone().addScaledVector(relVel, ti);
           const leadDir = this.lead.clone().sub(this.position).normalize();
           const err = fwd.angleTo(leadDir);
-          if (this.aimAssist && err < 3 * DEG) aimDir = fwd.clone().lerp(leadDir, 0.9).normalize();
+          if (this.aimAssist && err < 4.5 * DEG) aimDir = fwd.clone().lerp(leadDir, 0.9).normalize();
         }
       }
     } else {
@@ -151,7 +151,7 @@ export class Player extends Ship {
       this.locked = false;
     }
 
-    if (c.fire) out.fired = combat.fireGun(this, aimDir, 6, 1 / 14, 0.0015);
+    if (c.fire) out.fired = combat.fireGun(this, aimDir, 9, 1 / 14, 0.0015);
     if (c.missile) {
       const m = combat.launchMissile(this, this.locked ? this.target : null, { maxSpeed: 720, turnRate: 3.4, damage: 90 });
       out.missile = !!m;

@@ -70,3 +70,31 @@ avançam a simulação em passo fixo (`game.frame(1/60)`).
 3. **Painel de instrumentos** (`ui/CockpitPanel.ts`): painel físico no cockpit com 3 telas multifunção desenhadas ao vivo (15 Hz) — SYS·ARMAS (silhueta com dano, casco, escudo, boost, calor, munição, mísseis), TAC·RADAR (radar com rumo para cima, mísseis, bloco do alvo com distância, velocidade de aproximação, vida e estado da trava, onda) e NAV·ADI (horizonte artificial, velocidade, altitude, altímetro radar, razão de subida, rumo, G, acelerador) — além de uma faixa de luzes de alerta. Na vista de cockpit o radar e as barras saem do HUD (estão no painel); na câmera externa continuam no HUD. Arco de inclinação do HUD reduzido para não cobrir o painel.
 4. **Avisos por voz**: sistema de *callouts* localizado (Português / Inglês / Desligado, escolhido no menu), com prioridade (PULL UP interrompe falas menos importantes) e limite de repetição por aviso: Arremeter/Pull up, Terreno, Altitude, Míssil disparado, Míssil próximo, Alvo travado, Alvo abatido, Escudo desativado, Casco crítico, Canhão superaquecido, Estol, Mísseis esgotados, avisos de onda. Alarme sintetizado "whoop-whoop" estilo GPWS toca junto com o PULL UP (funciona mesmo sem vozes instaladas no sistema).
 - **Verificação**: G em curva máxima medido em 7,5; mergulho contra o solo disparou "Terreno" → "Arremeter" + 2 alarmes; vozes pt-BR e en-US detectadas no navegador; capturas do painel com alvo travado e horizonte inclinado.
+
+## Fase 8 — "Não morro e não consigo abater": reavaliação do combate
+Relato do usuário: mesmo deixando-se atingir não era abatido, e não conseguia abater inimigos; vozes muito baixas.
+
+**Diagnóstico** com um harness automatizado (`tools/qa-harness.js`) que pilota o jogador pelo **caminho real de input** (manche, canhão, trava, mísseis) e mede abates/acertos/mortes em 60–90 s de combate:
+- Os mecanismos de abate funcionavam (abates registrados nos dois sentidos), o problema era **balanceamento**.
+- Jogador passivo no Veterano: 42 acertos inimigos em 90 s e apenas 25 de dano no casco — o escudo regenerava mais rápido do que o dano chegava. **Impossível morrer.**
+- Jogador atacando com perseguição quase perfeita: 2 abates em 90 s, 5,6% de acerto. Inimigos tinham **boost infinito** (520 m/s contra 380 m/s do jogador) e entravam em evasão a cada decisão (0,45 s) sempre que o jogador ficava na cauda.
+
+**Correções:**
+- Boost da IA com energia limitada (como o do jogador); velocidades de boost dos inimigos 450–500 m/s (jogador 560).
+- Evasão contra tiro: uma reação por episódio de ameaça, com recarga de 5–9 s, duração menor e sem boost → janelas reais de tiro.
+- Dano do canhão do jogador 6 → 9; caixa de acerto dos inimigos +30%; assistência de mira de 3° → 4,5°; regeneração de escudo inimigo 6 → 3/s.
+- Dano dos canhões inimigos 3,2–4,5 → 5,5–7 (× multiplicador da dificuldade); mísseis inimigos 32–40 → 40–48; regeneração do escudo do jogador 10 → 6/s após 5 s sem dano.
+- Som de acerto confirmado mais alto.
+
+**Resultados após a correção:**
+
+| Cenário | Antes | Depois |
+|---|---|---|
+| Veterano, jogador passivo | sobrevive 90 s indefinidamente | **abatido em ~35 s** |
+| Ás, jogador passivo | abatido em ~30 s | abatido em ~35 s |
+| Recruta, jogador passivo | sem dano | recebe dano, sobrevive (tolerante) |
+| Veterano, jogador atacando | 2 abates / 90 s | **9 abates / 90 s** (2ª rodada: 2 em 60 s) |
+| Recruta, jogador atacando | — | 5 abates / 60 s (2 ondas) |
+| Ás, jogador atacando | — | 4 abates / 90 s, termina com 28% de casco |
+
+**Volume das vozes**: a síntese de fala do navegador já estava no máximo possível (volume 1,0, não amplificável). Solução: **ducking** — enquanto uma voz fala, os sons do jogo (motor, tiros, música) caem para 28% e voltam suavemente depois; a voz não depende mais do volume geral; alarme GPWS ~2,4× mais alto.
